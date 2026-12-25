@@ -2,6 +2,10 @@
 
 Shows which GPUs on the National Research Platform (NRP Nautilus) are free to use right now, with the CPU cores and memory free on the same nodes: [nrp-gpus.web.app](https://nrp-gpus.web.app). It is linked from [sriramdashboards.web.app](https://sriramdashboards.web.app).
 
+## Using the page
+
+Each card is one GPU type, with how many are free, the most on one node, and the CPU cores and RAM free on those nodes. The two filters narrow the cards by GPU memory and by how many GPUs you need together on one node. Select a card for its details: every node that has it, and a ready-to-copy Kubernetes job that requests it.
+
 ## What counts as available
 
 The list comes from the public node list behind the [NRP resources page](https://nrp.ai/viz/resources/). A GPU is counted when all of these are true:

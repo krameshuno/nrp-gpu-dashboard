@@ -6,63 +6,91 @@
 <title>NRP GPUs available now</title>
 <meta name="description" content="GPUs on the National Research Platform that are free to use right now, with the CPU and memory free beside them.">
 <style>
-  :root { color-scheme: dark; --page: #0d1117; --card: #161b22; --line: #30363d; --ink: #e6edf3; --muted: #9aa4af; --link: #58a6ff; --bar: #648fff; --track: #232a33; --pick: #1d2838; }
+  :root { color-scheme: dark; --page: #0d1117; --card: #161b22; --raise: #1d2430; --line: #30363d; --ink: #e6edf3; --muted: #9aa4af; --link: #58a6ff; --bar: #648fff; --track: #2a313b; --pick: #1b2740; }
   * { box-sizing: border-box; }
   body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; margin: 0; background: var(--page); color: var(--ink); line-height: 1.45; }
-  main { max-width: 1320px; margin: 0 auto; padding: 20px 24px; }
+  main { max-width: 1400px; margin: 0 auto; padding: 16px 24px; }
   a { color: var(--link); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
   .muted { color: var(--muted); }
-  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6px 32px; margin: 4px 0 14px; }
-  h1 { font-size: 2rem; line-height: 1.2; margin: 0; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 2px 0 0; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 4px 32px; margin-bottom: 12px; }
   header p { margin: 2px 0 0; }
+  #checked { font-size: .92rem; }
   #checked::before { content: "●"; margin-right: 6px; color: #6f6f6f; }
   #checked.on::before { color: #24a148; }
-  .notice { border: 1px solid #ffb000; border-radius: 8px; padding: 8px 14px; margin: 0 0 14px; }
-  .panes { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 10fr); gap: 18px; align-items: start; }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; min-width: 0; overflow: hidden; }
-  .title { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px 8px; min-height: 48px; }
-  h2 { font-size: 1.05rem; margin: 0; }
-  .scroll { overflow: auto; scrollbar-width: thin; scrollbar-color: #474f59 transparent; max-height: calc(100vh - 250px); min-height: 300px; }
-  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  th { position: sticky; top: 0; z-index: 1; background: var(--card); color: var(--muted); font-weight: 500; font-size: .82rem; text-align: left; vertical-align: bottom; box-shadow: inset 0 -1px var(--line); }
-  th, td { padding: 6px 8px; }
-  td { border-bottom: 1px solid var(--line); }
-  tr:last-child td { border-bottom: 0; }
-  th:first-child, td:first-child { padding-left: 16px; }
-  th:last-child, td:last-child { padding-right: 16px; }
-  .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .notice { border: 1px solid #ffb000; border-radius: 8px; padding: 8px 14px; margin: 0 0 12px; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 12px; font-size: .9rem; }
+  .filter { display: flex; align-items: center; gap: 10px; }
+  .choices { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .choices button { background: none; border: 0; border-left: 1px solid var(--line); padding: 4px 11px; min-height: 30px; }
+  .choices button:first-child { border-left: 0; }
+  .choices button:hover:not([aria-pressed="true"]) { background: var(--raise); }
+  .choices button[aria-pressed="true"] { background: var(--bar); color: #0b0f16; font-weight: 600; }
+  .choices button:focus-visible { outline-offset: -3px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 18px; align-items: start; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 10px; }
+  .card { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px 9px; }
+  .card:hover { border-color: var(--bar); }
+  .card[aria-pressed="true"] { border-color: var(--bar); background: var(--pick); box-shadow: 0 0 0 1px var(--bar); }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .name { font-weight: 600; }
   .size { color: var(--muted); font-size: .85rem; white-space: nowrap; }
-  .sub { display: block; color: var(--muted); font-size: .8rem; }
-  code { font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-size: .95em; }
-  #types tr[data-key] { cursor: pointer; }
-  #types tr[data-key]:hover, #types tr.picked { background: var(--pick); }
-  #types tr.picked td:first-child { box-shadow: inset 3px 0 var(--bar); }
-  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font-weight: 600; }
-  button.clear { color: var(--link); font-weight: 400; font-size: .9rem; white-space: nowrap; }
-  .free { display: grid; grid-template-columns: 2.2em 1fr; gap: 8px; align-items: center; min-width: 110px; }
-  .free b { text-align: right; font-variant-numeric: tabular-nums; }
-  .track { height: 12px; }
-  .fill { display: block; height: 12px; min-width: 3px; background: var(--bar); border-radius: 0 4px 4px 0; }
-  .node { overflow-wrap: anywhere; }
-  .empty { padding: 28px 16px; text-align: center; color: var(--muted); }
-  footer { margin-top: 12px; font-size: .84rem; color: var(--muted); }
-  footer p { margin: 0 0 4px; }
-  @media (max-width: 1240px) {
-    .panes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } code { overflow-wrap: anywhere; }
-    th, td { padding: 6px; } .free { min-width: 0; grid-template-columns: 1fr; } .track { display: none; }
-  }
-  @media (max-width: 960px) {
-    main { padding: 16px 12px 32px; } h1 { font-size: 1.6rem; }
-    .panes { grid-template-columns: minmax(0, 1fr); }
-    .scroll { max-height: none; min-height: 0; }
-    th, td { padding: 7px 5px; } th:first-child, td:first-child { padding-left: 12px; } th:last-child, td:last-child { padding-right: 12px; }
-    #types .most, .types-most { display: none; }
-    .nodes-head { display: none; }
-    #nodes tr { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; border-bottom: 1px solid var(--line); padding: 8px 12px; gap: 2px 8px; }
-    #nodes td { padding: 0; border: 0; } #nodes td.node, #nodes td.empty { grid-column: 1 / -1; }
-    #nodes td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: .78rem; }
+  .free { display: block; margin: 0 0 4px; }
+  .free b { font-size: 1.75rem; line-height: 1.15; font-weight: 650; }
+  .track { display: block; height: 5px; border-radius: 3px; background: var(--track); margin-bottom: 5px; }
+  .fill { display: block; height: 5px; min-width: 5px; border-radius: 3px; background: var(--bar); }
+  .line { display: block; font-size: .84rem; color: var(--muted); }
+  .empty { color: var(--muted); padding: 24px 4px; }
+
+  #detail { background: var(--card); border: 1px solid var(--line); border-radius: 10px; position: sticky; top: 12px; display: flex; flex-direction: column; max-height: calc(100vh - 24px); height: max(480px, calc(100vh - 208px)); overflow: hidden; }
+  .head { padding: 14px 18px 0; }
+  .head h2 { margin: 0; font-size: 1.3rem; }
+  .head p { margin: 2px 0 0; font-size: .9rem; }
+  .close { display: none; }
+  .stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 10px; margin: 12px 0; }
+  .stats b { display: block; font-size: 1.25rem; line-height: 1.2; white-space: nowrap; }
+  .stats span { font-size: .8rem; color: var(--muted); }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin: 0 -18px; padding: 0 18px; }
+  .tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 7px 0; color: var(--muted); }
+  .tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 600; border-color: var(--bar); }
+  .body { overflow: auto; padding: 0 18px 14px; flex: 1; min-height: 0; scrollbar-width: thin; scrollbar-color: #474f59 transparent; }
+  .key { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted); margin: 10px 0 2px; }
+  .node { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .node:last-child { border-bottom: 0; }
+  .node .top b { font-weight: 600; white-space: nowrap; }
+  .host { overflow-wrap: anywhere; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; font-size: .88rem; margin-top: 5px; }
+  .pips { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+  .pip { display: inline-block; width: 13px; height: 13px; border-radius: 3px; border: 1px solid #5b6572; }
+  .pip.on { background: var(--bar); border-color: var(--bar); }
+  .note { font-size: .8rem; color: var(--muted); margin-top: 3px; }
+  .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0 8px; font-size: .92rem; }
+  .code { position: relative; }
+  pre { margin: 0; background: #0b0f14; border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow: auto; font: .8rem/1.5 "JetBrains Mono", Consolas, Menlo, monospace; }
+  .copy { position: absolute; top: 8px; right: 8px; background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 3px 12px; font-size: .85rem; }
+  .copy:hover { border-color: var(--bar); }
+  code { font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-size: .92em; overflow-wrap: anywhere; }
+  .body p { font-size: .9rem; margin: 8px 0; }
+  footer { margin-top: 14px; font-size: .83rem; color: var(--muted); }
+  footer p { margin: 0 0 3px; }
+
+  @media (max-width: 960px) {      /* the details open over the page instead of beside it */
+    main { padding: 14px 14px 32px; } h1 { font-size: 1.55rem; }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .cards { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .filter { flex-wrap: wrap; gap: 4px 10px; }
+    #detail { display: none; }
+    .open #detail { display: flex; position: fixed; inset: 5vh 0 0; height: auto; max-height: none; border-radius: 16px 16px 0 0; border-width: 1px 0 0; z-index: 3; }
+    .open { overflow: hidden; }
+    #shade { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, .65); z-index: 2; }
+    .open #shade { display: block; }
+    .close { display: block; position: absolute; top: 10px; right: 12px; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; }
+    .head h2 { padding-right: 84px; }
   }
 </style>
 </head>
@@ -71,101 +99,207 @@
   <a href="https://sriramdashboards.web.app/">← My Dashboards</a>
   <header>
     <div><h1 id="headline">NRP GPUs available now</h1><p class="muted" id="totals">Loading the latest list…</p></div>
-    <p class="muted" id="checked" role="status"></p>
+    <p class="muted" id="checked"></p>
   </header>
   <p class="notice" id="notice" hidden></p>
-  <div class="panes">
-    <section aria-labelledby="types-title">
-      <div class="title"><h2 id="types-title">By GPU type</h2><span class="muted" style="font-size:.85rem">Select a type to see its nodes</span></div>
-      <div class="scroll"><table>
-        <thead><tr><th>GPU</th><th>GPUs free</th><th class="n types-most">Most on<br>one node</th><th class="n">CPU cores<br>free</th><th class="n">Memory<br>free</th></tr></thead>
-        <tbody id="types"></tbody>
-      </table></div>
-    </section>
-    <section aria-labelledby="nodes-title">
-      <div class="title"><h2 id="nodes-title">Nodes</h2><button class="clear" id="clear" hidden>Show all types</button></div>
-      <div class="scroll" tabindex="0" role="region" aria-labelledby="nodes-title"><table>
-        <thead class="nodes-head"><tr><th>Node</th><th>GPU</th><th class="n">GPUs<br>free</th><th class="n">CPU cores<br>free</th><th class="n">Memory<br>free</th></tr></thead>
-        <tbody id="nodes"></tbody>
-      </table></div>
-    </section>
+  <div class="filters" id="filters"></div>
+  <div class="layout">
+    <div class="cards" id="cards"></div>
+    <aside id="detail" aria-label="GPU details" tabindex="-1"></aside>
   </div>
   <footer>
     <p id="skipped"></p>
-    <p>Free GPUs, CPU, and memory change quickly, and your namespace may have its own limits. Source: <a href="https://nrp.ai/viz/resources/">NRP resources page</a>. Code: <a href="https://github.com/krameshuno/nrp-gpu-dashboard">nrp-gpu-dashboard on GitHub</a></p>
+    <p>Availability changes quickly, and your namespace may have its own limits. Source: <a href="https://nrp.ai/viz/resources/">NRP resources page</a>. Code: <a href="https://github.com/krameshuno/nrp-gpu-dashboard">GitHub</a></p>
   </footer>
 </main>
+<div id="shade"></div>
 <script>
 const $ = id => document.getElementById(id);
 const GB = 1024 ** 3;
-let data = null, picked = null;
+const narrow = matchMedia("(max-width: 960px)");
+
+// What each GPU is: [text in the GPU type, generation, year, memory in GB]. The first match wins.
+const SPECS = [
+  ["MIG-1g.10gb", "Ampere", 2020, 10], ["A100-SXM4-40GB", "Ampere", 2020, 40], ["A100-PCIE-40GB", "Ampere", 2020, 40], ["A100", "Ampere", 2020, 80],
+  ["GH200", "Hopper", 2023, 96], ["H200", "Hopper", 2024, 141], ["H100", "Hopper", 2022, 80], ["RTX-PRO-6000", "Blackwell", 2025, 96],
+  ["L40S", "Ada Lovelace", 2023, 48], ["L40", "Ada Lovelace", 2022, 48], ["RTX-6000-Ada", "Ada Lovelace", 2022, 48], ["RTX-5000-Ada", "Ada Lovelace", 2023, 32], ["RTX-4000-Ada", "Ada Lovelace", 2023, 20], ["RTX-4090", "Ada Lovelace", 2022, 24],
+  ["A40", "Ampere", 2020, 48], ["A10", "Ampere", 2021, 24], ["A2", "Ampere", 2021, 16], ["RTX-A6000", "Ampere", 2020, 48], ["RTX-A5000", "Ampere", 2021, 24], ["RTX-A4000", "Ampere", 2021, 16], ["RTX-3090", "Ampere", 2020, 24],
+  ["RTX-8000", "Turing", 2018, 48], ["RTX-6000", "Turing", 2018, 24], ["TITAN-RTX", "Turing", 2018, 24], ["RTX-2080-Ti", "Turing", 2018, 11], ["T4", "Turing", 2018, 16],
+  ["V100-SXM2-32GB", "Volta", 2017, 32], ["V100-PCIE-32GB", "Volta", 2017, 32], ["V100", "Volta", 2017, 16],
+  ["TITAN-Xp", "Pascal", 2017, 12], ["TITAN-X-Pascal", "Pascal", 2016, 12], ["GTX-1080-Ti", "Pascal", 2017, 11], ["GTX-1080", "Pascal", 2016, 8], ["GTX-1070", "Pascal", 2016, 8], ["M4000", "Maxwell", 2015, 8],
+];
+const USES = [[80, "large language models and other very large jobs"], [32, "larger models and bigger batches"], [16, "most training and inference with small and mid-size models"], [0, "coursework, testing, and small models"]];
+
+let data = null, picked = decodeURIComponent(location.hash.slice(1)) || null, tab = "nodes", want = 1;
+const filter = {memory: 0, together: 1};
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) node.setAttribute(k, v);
-  node.append(...children.filter(c => c !== null && c !== undefined));
+  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined && v !== false) node.setAttribute(k, v);
+  node.append(...children.filter(c => c !== null && c !== undefined && c !== false));
   return node;
 }
+function button(attrs, onclick, ...children) { const b = el("button", {type: "button", ...attrs}, ...children); b.addEventListener("click", onclick); return b; }
 const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 const whole = n => Math.floor(n).toLocaleString("en-US");          // rounded down: never promise more than is free
-function memory(bytes) {
-  const gb = bytes / GB;
-  return gb >= 1024 ? `${(Math.floor(gb / 102.4) / 10).toFixed(1)} TiB` : `${Math.floor(gb)} GiB`;
-}
+function memory(bytes) { const gb = bytes / GB; return gb >= 1024 ? `${(Math.floor(gb / 102.4) / 10).toFixed(1)} TiB` : `${Math.floor(gb)} GiB`; }
 const sum = (list, key) => list.reduce((total, item) => total + item[key], 0);
+const clean = name => name.replace(/ \d+GB\b/, "").replace("PCIE", "PCIe").replace(/^(Quadro|Tesla) /, "");   // the memory size is shown beside the name
 
 function groups(nodes) {
   const found = new Map();
   for (const n of nodes) {
     const key = n.product || "unknown";
-    if (!found.has(key)) found.set(key, {key, gpu: n.gpu, resource: n.resource, quota: n.quota, gpu_mem: 0, nodes: []});
-    const group = found.get(key);
-    group.nodes.push(n);
-    group.gpu_mem = Math.max(group.gpu_mem, n.gpu_mem);
+    if (!found.has(key)) {
+      const spec = SPECS.find(([text]) => `-${key}-`.includes(`-${text}-`));
+      found.set(key, {key, gpu: clean(n.gpu), resource: n.resource, quota: n.quota, spec, size: spec ? spec[3] : Math.round(n.gpu_mem / GB), nodes: []});
+    }
+    found.get(key).nodes.push(n);
   }
   return [...found.values()].map(g => ({...g, free: sum(g.nodes, "gpu_free"), most: Math.max(...g.nodes.map(n => n.gpu_free)),
-    cpu: sum(g.nodes, "cpu_free"), mem: sum(g.nodes, "mem_free")})).sort((a, b) => b.free - a.free || b.gpu_mem - a.gpu_mem || a.gpu.localeCompare(b.gpu));
+    cpu: sum(g.nodes, "cpu_free"), mem: sum(g.nodes, "mem_free")})).sort((a, b) => b.free - a.free || b.size - a.size || a.gpu.localeCompare(b.gpu));
 }
 
-function pick(key) { picked = picked === key ? null : key; render(); }
+/* ---------- choosing ---------- */
+function pick(key) {
+  if (key !== picked) want = 1;
+  picked = key;
+  history.replaceState(null, "", "#" + encodeURIComponent(key));
+  if (narrow.matches) document.body.classList.add("open");
+  render();
+  $("detail").querySelector(".body")?.scrollTo(0, 0);
+  if (narrow.matches) $("detail").querySelector(".close").focus();
+}
+function close() {
+  if (!document.body.classList.contains("open")) return;
+  document.body.classList.remove("open");
+  [...$("cards").children].find(c => c.dataset.focus === `card-${picked}`)?.focus();
+}
+function choices(label, values, current, choose, id) {
+  return el("div", {class: "choices", role: "group", "aria-label": label}, ...values.map(([value, text, disabled]) =>
+    button({"aria-pressed": String(value === current), "data-focus": `${id}-${value}`, disabled: disabled ? "" : null}, () => choose(value), text)));
+}
+
+/* ---------- drawing ---------- */
+function card(t, largest) {
+  const fill = el("span", {class: "fill"}); fill.style.width = `${100 * t.free / largest}%`;
+  return button({class: "card", "aria-pressed": String(t.key === picked), "data-focus": `card-${t.key}`}, () => pick(t.key),
+    el("span", {class: "top"}, el("span", {class: "name"}, t.gpu), t.size ? el("span", {class: "size"}, `${t.size} GB`) : null),
+    el("span", {class: "free"}, el("b", {}, String(t.free)), " free"),
+    el("span", {class: "track"}, fill),
+    el("span", {class: "line"}, t.most === 1 ? "1 per node" : `Up to ${t.most} on one node`),
+    el("span", {class: "line"}, `${whole(t.cpu)} CPU · ${memory(t.mem)} RAM`));
+}
+
+function nodeRow(n) {
+  const pips = n.gpu_total <= 16 ? el("span", {class: "pips", "aria-hidden": "true"}, ...Array.from({length: n.gpu_total}, (_, i) => el("span", {class: i < n.gpu_free ? "pip on" : "pip"}))) : el("span");
+  const notes = [n.region, n.cuda && `CUDA ${n.cuda}`, n.reboot && "restart planned"].filter(Boolean).join(" · ");
+  return el("div", {class: "node"},
+    el("div", {class: "top"}, el("span", {class: "host"}, n.node), el("b", {}, `${n.gpu_free} of ${n.gpu_total} free`)),
+    el("div", {class: "row"}, pips, el("span", {}, `${plural(Math.floor(n.cpu_free), "CPU core")} · ${memory(n.mem_free)} RAM`)),
+    el("div", {class: "note"}, notes));
+}
+
+function yaml(t, count) {
+  // Ask for a modest share that fits on a node that can take this many GPUs.
+  const node = t.nodes.filter(n => n.gpu_free >= count).sort((a, b) => b.cpu_free - a.cpu_free)[0];
+  const cpu = Math.max(1, Math.min(4 * count, Math.floor(node.cpu_free))), mem = Math.max(1, Math.min(16 * count, Math.floor(node.mem_free / GB * .9)));
+  const amounts = pad => [`${t.resource}: ${count}`, `cpu: "${cpu}"`, `memory: ${mem}Gi`].map(line => pad + line).join("\n");
+  const p = " ".repeat(12);
+  return `apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gpu-job
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: main
+        image: tensorflow/tensorflow:latest-gpu
+        command: ["nvidia-smi"]
+        resources:
+          requests:
+${amounts(p)}
+          limits:
+${amounts(p)}` + (t.key === "unknown" ? "" : `
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: nvidia.com/gpu.product
+                operator: In
+                values: ["${t.key}"]`) + "\n";
+}
+
+async function copy(event, text) {
+  const target = event.currentTarget;
+  try { await navigator.clipboard.writeText(text); target.textContent = "Copied"; }
+  catch { getSelection().selectAllChildren(target.parentNode.querySelector("pre")); target.textContent = "Press Ctrl+C"; }
+  setTimeout(() => { target.textContent = "Copy"; }, 2000);
+}
+
+function requestTab(t) {
+  want = Math.min(want, t.most);
+  const text = yaml(t, want), options = [1, 2, 3, 4, 5, 6, 7, 8].filter(n => n <= t.most);
+  return [
+    el("div", {class: "ask"}, el("span", {}, "GPUs in one job"), choices("GPUs in one job", options.map(n => [n, String(n)]), want, n => { want = n; render(); }, "want")),
+    el("p", {}, "Save this as ", el("code", {}, "gpu-job.yaml"), ", replace the image and command with yours, then run ", el("code", {}, "kubectl apply -f gpu-job.yaml"), "."),
+    t.quota ? el("p", {}, "NRP gives every namespace a quota of zero for this GPU, so you need access first. See the ", el("a", {href: "https://nrp.ai/documentation/userdocs/running/gpu-pods/"}, "NRP GPU guide"), ".") : null,
+    el("div", {class: "code"}, el("pre", {tabindex: "0"}, text), button({class: "copy", "data-focus": "copy"}, e => copy(e, text), "Copy")),
+  ];
+}
+
+function detail(types) {
+  const box = $("detail"), scroll = box.querySelector(".body")?.scrollTop ?? 0;
+  const t = types.find(t => t.key === picked);
+  const shut = button({class: "close", "data-focus": "close"}, close, "Close");
+  if (!t) {
+    box.replaceChildren(shut, el("div", {class: "head"}, el("h2", {}, "None free right now"), el("p", {class: "muted"}, "This GPU type was just taken. Choose another one, or wait: this page checks again every minute.")));
+    return;
+  }
+  const spec = t.spec, uses = t.size ? USES.find(([least]) => t.size >= least)[1] : "";
+  const stat = (value, label) => el("div", {}, el("b", {}, value), el("span", {}, label));
+  const tabButton = (id, text) => button({"aria-pressed": String(tab === id), "data-focus": `tab-${id}`}, () => { tab = id; render(); box.querySelector(".body").scrollTo(0, 0); }, text);
+  box.replaceChildren(shut,
+    el("div", {class: "head"},
+      el("h2", {}, t.gpu),
+      el("p", {class: "muted"}, [t.size && `${t.size} GB GPU memory`, spec && `NVIDIA ${spec[1]}, ${spec[2]}`].filter(Boolean).join(" · ")),
+      uses ? el("p", {}, `Good for ${uses}.`) : null,
+      el("div", {class: "stats"}, stat(String(t.free), t.free === 1 ? "GPU free" : "GPUs free"), stat(String(t.most), "most on one node"), stat(whole(t.cpu), "CPU cores free"), stat(memory(t.mem), "RAM free")),
+      el("div", {class: "tabs", role: "group", "aria-label": "Details to show"}, tabButton("nodes", `Where it is (${plural(t.nodes.length, "node")})`), tabButton("request", "How to request it"))),
+    el("div", {class: "body"}, ...(tab === "nodes"
+      ? [el("div", {class: "key"}, el("span", {class: "pip on"}), "free", el("span", {class: "pip", style: "margin-left:10px"}), "in use"), ...t.nodes.map(nodeRow)]
+      : requestTab(t).filter(Boolean))));
+  box.querySelector(".body").scrollTop = scroll;
+}
 
 function render() {
   if (!data) return;
+  const focused = document.activeElement?.dataset?.focus;
   const types = groups(data.nodes);
-  if (picked && !types.some(t => t.key === picked)) picked = null;
-  $("headline").textContent = data.gpus_free ? `${plural(data.gpus_free, "NRP GPU")} available now` : "No NRP GPUs are available right now";
-  document.title = `${plural(data.gpus_free, "NRP GPU")} available`;
-  $("totals").textContent = `${plural(types.length, "GPU type")} on ${plural(data.nodes.length, "node")}, with ${whole(sum(data.nodes, "cpu_free"))} CPU cores and ${memory(sum(data.nodes, "mem_free"))} of memory free beside them`;
+  const shown = types.filter(t => t.size >= filter.memory && t.most >= filter.together);
+  if (!picked && !narrow.matches) picked = types[0]?.key ?? null;
 
-  const focused = document.activeElement?.closest?.("tr[data-key]")?.dataset.key;
+  $("headline").textContent = data.gpus_free ? `${plural(data.gpus_free, "GPU")} ${data.gpus_free === 1 ? "is" : "are"} free to use on NRP right now` : "No GPUs are free on NRP right now";
+  document.title = `${plural(data.gpus_free, "NRP GPU")} free`;
+  $("totals").textContent = "No taints and no reservations. Select a GPU to see where it is and how to request it.";
+
+  const set = key => value => { filter[key] = value; render(); };
+  $("filters").replaceChildren(
+    el("div", {class: "filter"}, el("span", {class: "muted"}, "GPU memory"), choices("GPU memory", [[0, "Any"], [16, "16 GB+"], [24, "24 GB+"], [40, "40 GB+"]], filter.memory, set("memory"), "memory")),
+    el("div", {class: "filter"}, el("span", {class: "muted"}, "GPUs together on one node"), choices("GPUs together on one node", [[1, "Any"], [2, "2+"], [4, "4+"], [8, "8"]], filter.together, set("together"), "together")));
+
   const largest = Math.max(1, ...types.map(t => t.free));
-  $("types").replaceChildren(...types.map(t => {
-    const fill = el("span", {class: "fill"}); fill.style.width = `${100 * t.free / largest}%`;
-    const row = el("tr", {"data-key": t.key, class: t.key === picked ? "picked" : null},
-      el("td", {}, el("button", {"aria-pressed": String(t.key === picked)}, t.gpu),
-        t.gpu_mem ? el("span", {class: "size"}, ` ${Math.round(t.gpu_mem / GB)} GiB`) : null,
-        t.resource === "nvidia.com/gpu" ? null : el("span", {class: "sub"}, "request ", el("code", {}, t.resource), t.quota ? " · needs NRP quota" : "")),
-      el("td", {}, el("div", {class: "free"}, el("b", {}, String(t.free)), el("span", {class: "track"}, fill))),
-      el("td", {class: "n most"}, String(t.most)), el("td", {class: "n"}, whole(t.cpu)), el("td", {class: "n"}, memory(t.mem)));
-    row.addEventListener("click", () => pick(t.key));
-    return row;
-  }));
-  if (focused) [...$("types").children].find(r => r.dataset.key === focused)?.querySelector("button").focus({preventScroll: true});
-
-  const shown = picked ? data.nodes.filter(n => (n.product || "unknown") === picked) : data.nodes;
-  $("nodes-title").textContent = picked ? `${plural(shown.length, "node")} with ${types.find(t => t.key === picked).gpu}` : `All ${plural(shown.length, "node")}`;
-  $("clear").hidden = !picked;
-  $("nodes").replaceChildren(...shown.map(n => {
-    const notes = [n.region, n.cuda && `CUDA ${n.cuda}`, n.reboot && "reboot pending"].filter(Boolean).join(" · ");
-    return el("tr", {}, el("td", {class: "node"}, n.node, el("span", {class: "sub"}, notes)), el("td", {"data-label": "GPU"}, n.gpu),
-      el("td", {class: "n", "data-label": "GPUs free"}, el("b", {}, String(n.gpu_free)), ` of ${n.gpu_total}`),
-      el("td", {class: "n", "data-label": "CPU free"}, whole(n.cpu_free), el("span", {class: "sub"}, `of ${whole(n.cpu_total)}`)),
-      el("td", {class: "n", "data-label": "Memory free"}, memory(n.mem_free), el("span", {class: "sub"}, `of ${memory(n.mem_total)}`)));
-  }));
-  if (!shown.length) for (const id of ["types", "nodes"]) $(id).replaceChildren(el("tr", {}, el("td", {class: "empty", colspan: "5"}, "Nothing is free without a taint or reservation. This page checks again every minute.")));
+  $("cards").replaceChildren(...shown.map(t => card(t, largest)));
+  if (!shown.length) $("cards").replaceChildren(el("p", {class: "empty"}, types.length ? "No free GPU matches both choices right now. Try a smaller number." : "Nothing is free without a taint or reservation. This page checks again every minute."));
+  if (picked) detail(types); else $("detail").replaceChildren();
+  if (focused) [...document.querySelectorAll("[data-focus]")].find(b => b.dataset.focus === focused)?.focus({preventScroll: true});
 
   const s = data.not_usable;
-  $("skipped").textContent = `Not counted: idle GPUs on reserved nodes (${s.reserved}), on nodes that are tainted or offline (${s.tainted}), and on nodes with no CPU or memory left (${s.full}).`;
+  $("skipped").textContent = `Not counted: idle GPUs on reserved nodes (${s.reserved}), on tainted or offline nodes (${s.tainted}), and on nodes with no CPU or memory left (${s.full}).`;
   age();
 }
 
@@ -190,7 +324,9 @@ async function load() {
     if (!data) { $("notice").hidden = false; $("notice").textContent = "The GPU list did not load. This page will try again in a few seconds."; }
   }
 }
-$("clear").addEventListener("click", () => pick(picked));
+$("shade").addEventListener("click", close);
+document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+narrow.addEventListener("change", () => { document.body.classList.remove("open"); render(); });
 load();
 setInterval(() => { if (!document.hidden) load(); }, 20000);   // new data arrives every minute; this shows it promptly
 setInterval(age, 1000);
