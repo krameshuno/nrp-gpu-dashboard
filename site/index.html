@@ -6,7 +6,7 @@
 <title>NRP GPUs available now</title>
 <meta name="description" content="GPUs on the National Research Platform that are free to use right now, with the CPU and memory free beside them.">
 <style>
-  :root { --page: #0d1117; --card: #161b22; --line: #30363d; --ink: #e6edf3; --muted: #9aa4af; --link: #58a6ff; --bar: #648fff; --track: #232a33; --pick: #1d2838; }
+  :root { color-scheme: dark; --page: #0d1117; --card: #161b22; --line: #30363d; --ink: #e6edf3; --muted: #9aa4af; --link: #58a6ff; --bar: #648fff; --track: #232a33; --pick: #1d2838; }
   * { box-sizing: border-box; }
   body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; margin: 0; background: var(--page); color: var(--ink); line-height: 1.45; }
   main { max-width: 1320px; margin: 0 auto; padding: 20px 24px; }
@@ -24,7 +24,7 @@
   section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; min-width: 0; overflow: hidden; }
   .title { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px 8px; min-height: 48px; }
   h2 { font-size: 1.05rem; margin: 0; }
-  .scroll { overflow: auto; max-height: calc(100vh - 250px); min-height: 300px; }
+  .scroll { overflow: auto; scrollbar-width: thin; scrollbar-color: #474f59 transparent; max-height: calc(100vh - 250px); min-height: 300px; }
   table { width: 100%; border-collapse: collapse; font-size: .92rem; }
   th { position: sticky; top: 0; z-index: 1; background: var(--card); color: var(--muted); font-weight: 500; font-size: .82rem; text-align: left; vertical-align: bottom; box-shadow: inset 0 -1px var(--line); }
   th, td { padding: 6px 8px; }
@@ -49,12 +49,15 @@
   .empty { padding: 28px 16px; text-align: center; color: var(--muted); }
   footer { margin-top: 12px; font-size: .84rem; color: var(--muted); }
   footer p { margin: 0 0 4px; }
-  @media (max-width: 900px) {
+  @media (max-width: 1240px) {
+    .panes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } code { overflow-wrap: anywhere; }
+    th, td { padding: 6px; } .free { min-width: 0; grid-template-columns: 1fr; } .track { display: none; }
+  }
+  @media (max-width: 960px) {
     main { padding: 16px 12px 32px; } h1 { font-size: 1.6rem; }
     .panes { grid-template-columns: minmax(0, 1fr); }
     .scroll { max-height: none; min-height: 0; }
     th, td { padding: 7px 5px; } th:first-child, td:first-child { padding-left: 12px; } th:last-child, td:last-child { padding-right: 12px; }
-    .free { min-width: 0; grid-template-columns: 1fr; } .track { display: none; }
     #types .most, .types-most { display: none; }
     .nodes-head { display: none; }
     #nodes tr { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; border-bottom: 1px solid var(--line); padding: 8px 12px; gap: 2px 8px; }
