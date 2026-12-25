@@ -1,7 +1,7 @@
 """Publish files to Firebase Hosting through its REST API.
 
 The firebase command line tool takes about half a minute to install and run. This takes a few
-seconds, which matters for a site that is published every minute.
+seconds, which matters for a site that is published many times a day.
 """
 
 from __future__ import annotations

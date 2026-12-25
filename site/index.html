@@ -257,7 +257,7 @@ function detail(types) {
   const t = types.find(t => t.key === picked);
   const shut = button({class: "close", "data-focus": "close"}, close, "Close");
   if (!t) {
-    box.replaceChildren(shut, el("div", {class: "head"}, el("h2", {}, "None free right now"), el("p", {class: "muted"}, "This GPU type was just taken. Choose another one, or wait: this page checks again every minute.")));
+    box.replaceChildren(shut, el("div", {class: "head"}, el("h2", {}, "None free right now"), el("p", {class: "muted"}, "This GPU type was just taken. Choose another one, or wait: the list updates every 5 minutes.")));
     return;
   }
   const spec = t.spec, uses = t.size ? USES.find(([least]) => t.size >= least)[1] : "";
@@ -294,7 +294,7 @@ function render() {
 
   const largest = Math.max(1, ...types.map(t => t.free));
   $("cards").replaceChildren(...shown.map(t => card(t, largest)));
-  if (!shown.length) $("cards").replaceChildren(el("p", {class: "empty"}, types.length ? "No free GPU matches both choices right now. Try a smaller number." : "Nothing is free without a taint or reservation. This page checks again every minute."));
+  if (!shown.length) $("cards").replaceChildren(el("p", {class: "empty"}, types.length ? "No free GPU matches both choices right now. Try a smaller number." : "Nothing is free without a taint or reservation. The list updates every 5 minutes."));
   if (picked) detail(types); else $("detail").replaceChildren();
   if (focused) [...document.querySelectorAll("[data-focus]")].find(b => b.dataset.focus === focused)?.focus({preventScroll: true});
 
@@ -303,15 +303,25 @@ function render() {
   age();
 }
 
+// Updates start on the 5-minute marks (1:00, 1:05, ...) and reach this page within about a minute.
+const EVERY = 5 * 60 * 1000;
+function nextUpdate(now = Date.now()) {
+  const due = (Math.floor(new Date(data.checked_at) / EVERY) + 1) * EVERY, left = Math.ceil((due - now) / 1000);
+  if (left <= -180) return "next update is late";
+  if (left <= 0) return "updating now…";
+  const clock = new Date(due).toLocaleTimeString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
+  return `next update ${clock} ET (in ${left < 60 ? `${left} s` : `${Math.floor(left / 60)} min ${left % 60} s`})`;
+}
+
 function age() {
   if (!data) return;
   const seconds = Math.max(0, Math.round((Date.now() - new Date(data.checked_at)) / 1000)), minutes = Math.floor(seconds / 60);
   const ago = seconds < 60 ? `${seconds} s ago` : minutes < 60 ? `${minutes} min ago` : `${plural(Math.floor(minutes / 60), "hour")} ago`;
   const clock = new Date(data.checked_at).toLocaleTimeString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
-  $("checked").textContent = `Checked ${clock} ET (${ago}) · updates every minute`;
-  $("checked").className = "muted" + (minutes < 5 ? " on" : "");
-  $("notice").hidden = minutes < 10;
-  if (minutes >= 10) $("notice").textContent = `This list is ${ago.replace(" ago", "")} old because the updates have stopped. Check NRP's own page before you rely on it.`;
+  $("checked").textContent = `Checked ${clock} ET (${ago}) · ${nextUpdate()}`;
+  $("checked").className = "muted" + (minutes < 8 ? " on" : "");
+  $("notice").hidden = minutes < 15;
+  if (minutes >= 15) $("notice").textContent = `This list is ${ago.replace(" ago", "")} old because the updates have stopped. Check NRP's own page before you rely on it.`;
 }
 
 async function load() {
@@ -328,7 +338,7 @@ $("shade").addEventListener("click", close);
 document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 narrow.addEventListener("change", () => { document.body.classList.remove("open"); render(); });
 load();
-setInterval(() => { if (!document.hidden) load(); }, 20000);   // new data arrives every minute; this shows it promptly
+setInterval(() => { if (!document.hidden) load(); }, 20000);   // new data arrives every 5 minutes; this shows it promptly
 setInterval(age, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 </script>

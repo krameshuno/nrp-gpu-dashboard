@@ -22,11 +22,11 @@ Some GPUs must be requested by their own resource name, for example `nvidia.com/
 
 ## How it updates
 
-1. cron-job.org starts the workflow [`nrp_gpus.yml` in krameshuno.github.io](https://github.com/krameshuno/krameshuno.github.io/blob/master/.github/workflows/nrp_gpus.yml) every minute. GitHub's own schedule is a backup.
+1. cron-job.org starts the workflow [`nrp_gpus.yml` in krameshuno.github.io](https://github.com/krameshuno/krameshuno.github.io/blob/master/.github/workflows/nrp_gpus.yml) every 5 minutes. GitHub's own schedule is a backup.
 2. The workflow checks out this repository and runs `update.py`, which reads the node list and publishes the page and `data.json` to Firebase Hosting.
-3. An open page looks for new data every 20 seconds and shows how old the list is.
+3. An open page looks for new data every 20 seconds and shows how old the list is and when the next update is due.
 
-The workflow lives there because that repository already holds the `FIREBASE_SERVICE_ACCOUNT` secret. If NRP does not answer, the last list stays up with its age, and the page shows a warning after 10 minutes.
+The workflow lives there because that repository already holds the `FIREBASE_SERVICE_ACCOUNT` secret. If NRP does not answer, the last list stays up with its age, and the page shows a warning after 15 minutes.
 
 ## Files
 
