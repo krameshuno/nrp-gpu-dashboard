@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NRP GPUs available now</title>
+<meta name="description" content="GPUs on the National Research Platform that are free to use right now, with the CPU and memory free beside them.">
+<style>
+  :root { --page: #0d1117; --card: #161b22; --line: #30363d; --ink: #e6edf3; --muted: #9aa4af; --link: #58a6ff; --bar: #648fff; --track: #232a33; --pick: #1d2838; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; margin: 0; background: var(--page); color: var(--ink); line-height: 1.45; }
+  main { max-width: 1320px; margin: 0 auto; padding: 20px 24px; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+  .muted { color: var(--muted); }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6px 32px; margin: 4px 0 14px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0; }
+  header p { margin: 2px 0 0; }
+  #checked::before { content: "●"; margin-right: 6px; color: #6f6f6f; }
+  #checked.on::before { color: #24a148; }
+  .notice { border: 1px solid #ffb000; border-radius: 8px; padding: 8px 14px; margin: 0 0 14px; }
+  .panes { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 10fr); gap: 18px; align-items: start; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; min-width: 0; overflow: hidden; }
+  .title { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px 8px; min-height: 48px; }
+  h2 { font-size: 1.05rem; margin: 0; }
+  .scroll { overflow: auto; max-height: calc(100vh - 250px); min-height: 300px; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th { position: sticky; top: 0; z-index: 1; background: var(--card); color: var(--muted); font-weight: 500; font-size: .82rem; text-align: left; vertical-align: bottom; box-shadow: inset 0 -1px var(--line); }
+  th, td { padding: 6px 8px; }
+  td { border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  th:first-child, td:first-child { padding-left: 16px; }
+  th:last-child, td:last-child { padding-right: 16px; }
+  .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .size { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+  .sub { display: block; color: var(--muted); font-size: .8rem; }
+  code { font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-size: .95em; }
+  #types tr[data-key] { cursor: pointer; }
+  #types tr[data-key]:hover, #types tr.picked { background: var(--pick); }
+  #types tr.picked td:first-child { box-shadow: inset 3px 0 var(--bar); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font-weight: 600; }
+  button.clear { color: var(--link); font-weight: 400; font-size: .9rem; white-space: nowrap; }
+  .free { display: grid; grid-template-columns: 2.2em 1fr; gap: 8px; align-items: center; min-width: 110px; }
+  .free b { text-align: right; font-variant-numeric: tabular-nums; }
+  .track { height: 12px; }
+  .fill { display: block; height: 12px; min-width: 3px; background: var(--bar); border-radius: 0 4px 4px 0; }
+  .node { overflow-wrap: anywhere; }
+  .empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+  footer { margin-top: 12px; font-size: .84rem; color: var(--muted); }
+  footer p { margin: 0 0 4px; }
+  @media (max-width: 900px) {
+    main { padding: 16px 12px 32px; } h1 { font-size: 1.6rem; }
+    .panes { grid-template-columns: minmax(0, 1fr); }
+    .scroll { max-height: none; min-height: 0; }
+    th, td { padding: 7px 5px; } th:first-child, td:first-child { padding-left: 12px; } th:last-child, td:last-child { padding-right: 12px; }
+    .free { min-width: 0; grid-template-columns: 1fr; } .track { display: none; }
+    #types .most, .types-most { display: none; }
+    .nodes-head { display: none; }
+    #nodes tr { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; border-bottom: 1px solid var(--line); padding: 8px 12px; gap: 2px 8px; }
+    #nodes td { padding: 0; border: 0; } #nodes td.node, #nodes td.empty { grid-column: 1 / -1; }
+    #nodes td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: .78rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a href="https://sriramdashboards.web.app/">← My Dashboards</a>
+  <header>
+    <div><h1 id="headline">NRP GPUs available now</h1><p class="muted" id="totals">Loading the latest list…</p></div>
+    <p class="muted" id="checked" role="status"></p>
+  </header>
+  <p class="notice" id="notice" hidden></p>
+  <div class="panes">
+    <section aria-labelledby="types-title">
+      <div class="title"><h2 id="types-title">By GPU type</h2><span class="muted" style="font-size:.85rem">Select a type to see its nodes</span></div>
+      <div class="scroll"><table>
+        <thead><tr><th>GPU</th><th>GPUs free</th><th class="n types-most">Most on<br>one node</th><th class="n">CPU cores<br>free</th><th class="n">Memory<br>free</th></tr></thead>
+        <tbody id="types"></tbody>
+      </table></div>
+    </section>
+    <section aria-labelledby="nodes-title">
+      <div class="title"><h2 id="nodes-title">Nodes</h2><button class="clear" id="clear" hidden>Show all types</button></div>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="nodes-title"><table>
+        <thead class="nodes-head"><tr><th>Node</th><th>GPU</th><th class="n">GPUs<br>free</th><th class="n">CPU cores<br>free</th><th class="n">Memory<br>free</th></tr></thead>
+        <tbody id="nodes"></tbody>
+      </table></div>
+    </section>
+  </div>
+  <footer>
+    <p id="skipped"></p>
+    <p>Free GPUs, CPU, and memory change quickly, and your namespace may have its own limits. Source: <a href="https://nrp.ai/viz/resources/">NRP resources page</a>. Code: <a href="https://github.com/krameshuno/nrp-gpu-dashboard">nrp-gpu-dashboard on GitHub</a></p>
+  </footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const GB = 1024 ** 3;
+let data = null, picked = null;
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) node.setAttribute(k, v);
+  node.append(...children.filter(c => c !== null && c !== undefined));
+  return node;
+}
+const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
+const whole = n => Math.floor(n).toLocaleString("en-US");          // rounded down: never promise more than is free
+function memory(bytes) {
+  const gb = bytes / GB;
+  return gb >= 1024 ? `${(Math.floor(gb / 102.4) / 10).toFixed(1)} TiB` : `${Math.floor(gb)} GiB`;
+}
+const sum = (list, key) => list.reduce((total, item) => total + item[key], 0);
+
+function groups(nodes) {
+  const found = new Map();
+  for (const n of nodes) {
+    const key = n.product || "unknown";
+    if (!found.has(key)) found.set(key, {key, gpu: n.gpu, resource: n.resource, quota: n.quota, gpu_mem: 0, nodes: []});
+    const group = found.get(key);
+    group.nodes.push(n);
+    group.gpu_mem = Math.max(group.gpu_mem, n.gpu_mem);
+  }
+  return [...found.values()].map(g => ({...g, free: sum(g.nodes, "gpu_free"), most: Math.max(...g.nodes.map(n => n.gpu_free)),
+    cpu: sum(g.nodes, "cpu_free"), mem: sum(g.nodes, "mem_free")})).sort((a, b) => b.free - a.free || b.gpu_mem - a.gpu_mem || a.gpu.localeCompare(b.gpu));
+}
+
+function pick(key) { picked = picked === key ? null : key; render(); }
+
+function render() {
+  if (!data) return;
+  const types = groups(data.nodes);
+  if (picked && !types.some(t => t.key === picked)) picked = null;
+  $("headline").textContent = data.gpus_free ? `${plural(data.gpus_free, "NRP GPU")} available now` : "No NRP GPUs are available right now";
+  document.title = `${plural(data.gpus_free, "NRP GPU")} available`;
+  $("totals").textContent = `${plural(types.length, "GPU type")} on ${plural(data.nodes.length, "node")}, with ${whole(sum(data.nodes, "cpu_free"))} CPU cores and ${memory(sum(data.nodes, "mem_free"))} of memory free beside them`;
+
+  const focused = document.activeElement?.closest?.("tr[data-key]")?.dataset.key;
+  const largest = Math.max(1, ...types.map(t => t.free));
+  $("types").replaceChildren(...types.map(t => {
+    const fill = el("span", {class: "fill"}); fill.style.width = `${100 * t.free / largest}%`;
+    const row = el("tr", {"data-key": t.key, class: t.key === picked ? "picked" : null},
+      el("td", {}, el("button", {"aria-pressed": String(t.key === picked)}, t.gpu),
+        t.gpu_mem ? el("span", {class: "size"}, ` ${Math.round(t.gpu_mem / GB)} GiB`) : null,
+        t.resource === "nvidia.com/gpu" ? null : el("span", {class: "sub"}, "request ", el("code", {}, t.resource), t.quota ? " · needs NRP quota" : "")),
+      el("td", {}, el("div", {class: "free"}, el("b", {}, String(t.free)), el("span", {class: "track"}, fill))),
+      el("td", {class: "n most"}, String(t.most)), el("td", {class: "n"}, whole(t.cpu)), el("td", {class: "n"}, memory(t.mem)));
+    row.addEventListener("click", () => pick(t.key));
+    return row;
+  }));
+  if (focused) [...$("types").children].find(r => r.dataset.key === focused)?.querySelector("button").focus({preventScroll: true});
+
+  const shown = picked ? data.nodes.filter(n => (n.product || "unknown") === picked) : data.nodes;
+  $("nodes-title").textContent = picked ? `${plural(shown.length, "node")} with ${types.find(t => t.key === picked).gpu}` : `All ${plural(shown.length, "node")}`;
+  $("clear").hidden = !picked;
+  $("nodes").replaceChildren(...shown.map(n => {
+    const notes = [n.region, n.cuda && `CUDA ${n.cuda}`, n.reboot && "reboot pending"].filter(Boolean).join(" · ");
+    return el("tr", {}, el("td", {class: "node"}, n.node, el("span", {class: "sub"}, notes)), el("td", {"data-label": "GPU"}, n.gpu),
+      el("td", {class: "n", "data-label": "GPUs free"}, el("b", {}, String(n.gpu_free)), ` of ${n.gpu_total}`),
+      el("td", {class: "n", "data-label": "CPU free"}, whole(n.cpu_free), el("span", {class: "sub"}, `of ${whole(n.cpu_total)}`)),
+      el("td", {class: "n", "data-label": "Memory free"}, memory(n.mem_free), el("span", {class: "sub"}, `of ${memory(n.mem_total)}`)));
+  }));
+  if (!shown.length) for (const id of ["types", "nodes"]) $(id).replaceChildren(el("tr", {}, el("td", {class: "empty", colspan: "5"}, "Nothing is free without a taint or reservation. This page checks again every minute.")));
+
+  const s = data.not_usable;
+  $("skipped").textContent = `Not counted: idle GPUs on reserved nodes (${s.reserved}), on nodes that are tainted or offline (${s.tainted}), and on nodes with no CPU or memory left (${s.full}).`;
+  age();
+}
+
+function age() {
+  if (!data) return;
+  const seconds = Math.max(0, Math.round((Date.now() - new Date(data.checked_at)) / 1000)), minutes = Math.floor(seconds / 60);
+  const ago = seconds < 60 ? `${seconds} s ago` : minutes < 60 ? `${minutes} min ago` : `${plural(Math.floor(minutes / 60), "hour")} ago`;
+  const clock = new Date(data.checked_at).toLocaleTimeString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
+  $("checked").textContent = `Checked ${clock} ET (${ago}) · updates every minute`;
+  $("checked").className = "muted" + (minutes < 5 ? " on" : "");
+  $("notice").hidden = minutes < 10;
+  if (minutes >= 10) $("notice").textContent = `This list is ${ago.replace(" ago", "")} old because the updates have stopped. Check NRP's own page before you rely on it.`;
+}
+
+async function load() {
+  try {
+    const response = await fetch("/data.json", {cache: "no-cache"});
+    if (!response.ok) throw new Error(response.status);
+    const latest = await response.json();
+    if (data?.checked_at !== latest.checked_at) { data = latest; render(); }
+  } catch (error) {
+    if (!data) { $("notice").hidden = false; $("notice").textContent = "The GPU list did not load. This page will try again in a few seconds."; }
+  }
+}
+$("clear").addEventListener("click", () => pick(picked));
+load();
+setInterval(() => { if (!document.hidden) load(); }, 20000);   // new data arrives every minute; this shows it promptly
+setInterval(age, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
