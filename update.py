@@ -16,7 +16,8 @@ import requests
 
 import nrp
 
-SITE = os.environ.get("HOSTING_SITE", "nrp-gpus")
+SITE = os.environ.get("HOSTING_SITE", "checkavailgpus")
+OLD_SITE = os.environ.get("OLD_SITE", "")      # its visitors are sent to SITE
 FOLDER = Path(__file__).parent / "site"
 HEADERS = {
     "/": {"Cache-Control": "public, max-age=300"},
@@ -45,6 +46,12 @@ def main() -> int:
     files = {"/index.html": (FOLDER / "index.html").read_bytes(), "/data.json": data}
     site.publish(files, HEADERS)
     print(f"Published https://{SITE}.web.app")
+    if OLD_SITE and os.environ.get("SET_UP_SITE") == "true":
+        new = f"https://{SITE}.web.app"
+        page = f'<!DOCTYPE html><title>Moved</title><meta http-equiv="refresh" content="0; url={new}/"><a href="{new}/">{new}</a>'
+        Site(OLD_SITE, os.environ["FIREBASE_SERVICE_ACCOUNT"]).publish(
+            {"/index.html": page.encode()}, {}, [("/data.json", f"{new}/data.json"), ("**", f"{new}/")])
+        print(f"https://{OLD_SITE}.web.app now sends visitors to {new}")
     return 0
 
 

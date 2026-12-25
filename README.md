@@ -1,6 +1,6 @@
 # nrp-gpu-dashboard
 
-Shows which GPUs on the National Research Platform (NRP Nautilus) are free to use right now, with the CPU cores and memory free on the same nodes: [nrp-gpus.web.app](https://nrp-gpus.web.app). It is linked from [sriramdashboards.web.app](https://sriramdashboards.web.app).
+Shows which GPUs on the National Research Platform (NRP Nautilus) are free to use right now, with the CPU cores and memory free on the same nodes: [checkavailgpus.web.app](https://checkavailgpus.web.app) (the old address, nrp-gpus.web.app, forwards there). It is linked from [sriramdashboards.web.app](https://sriramdashboards.web.app).
 
 ## Using the page
 
