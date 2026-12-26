@@ -304,14 +304,8 @@ function render() {
 }
 
 // Updates start on the 5-minute marks (1:00, 1:05, ...) and reach this page within about a minute.
-const EVERY = 5 * 60 * 1000;
-function nextUpdate(now = Date.now()) {
-  if (data.live) return "updates every 10 seconds";
-  const due = (Math.floor(new Date(data.checked_at) / EVERY) + 1) * EVERY, left = Math.ceil((due - now) / 1000);
-  if (left <= -180) return "next update is late";
-  if (left <= 0) return "updating now…";
-  const clock = new Date(due).toLocaleTimeString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
-  return `next update ${clock} ET (in ${left < 60 ? `${left} s` : `${Math.floor(left / 60)} min ${left % 60} s`})`;
+function nextUpdate() {
+  return data.live ? "updates every 10 seconds" : "live list unavailable, showing the daily backup copy";
 }
 
 function age() {
@@ -327,7 +321,7 @@ function age() {
 
 // The live list comes from a small Cloudflare relay that reads NRP's public node list (NRP's own site can't be
 // read from other websites) and caches it for 10 seconds, so the page and NRP stay well inside free limits.
-// If the relay is down, the page falls back to the copy this site publishes every 5 minutes.
+// If the relay is down, the page falls back to the backup copy this site publishes once a day.
 const LIVE = "https://nrp-gpus-live.sriram882004.workers.dev/gpus";
 async function getList(url, opts) {
   const response = await fetch(url, opts);
