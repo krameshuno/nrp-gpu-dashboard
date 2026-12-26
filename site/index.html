@@ -92,8 +92,6 @@
     .close { display: block; position: absolute; top: 10px; right: 12px; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; }
     .head h2 { padding-right: 84px; }
   }
-.arow { margin: 4px 0 0; font-size: 0.85rem; }
-.arow select { background: inherit; color: inherit; border: 1px solid #8d8d8d; border-radius: 6px; padding: 2px 6px; font-size: 0.85rem; }
 </style>
 </head>
 <body>
@@ -101,10 +99,7 @@
   <a href="https://sriramdashboards.web.app/">← My Dashboards</a>
   <header>
     <div><h1 id="headline">NRP GPUs available now</h1><p class="muted" id="totals">Loading the latest list…</p></div>
-    <div><p class="muted" id="checked"></p>
-    <p class="muted arow"><label>Auto-refresh <select id="arSel" title="How often this page looks for a newer GPU list">
-      <option value="0">Off</option><option value="15">every 15 s</option><option value="30">every 30 s</option>
-      <option value="60">every 1 min</option><option value="300">every 5 min</option></select></label> <span id="arNote"></span></p></div>
+    <p class="muted" id="checked"></p>
   </header>
   <p class="notice" id="notice" hidden></p>
   <div class="filters" id="filters"></div>
@@ -262,7 +257,7 @@ function detail(types) {
   const t = types.find(t => t.key === picked);
   const shut = button({class: "close", "data-focus": "close"}, close, "Close");
   if (!t) {
-    box.replaceChildren(shut, el("div", {class: "head"}, el("h2", {}, "None free right now"), el("p", {class: "muted"}, "This GPU type was just taken. Choose another one, or wait: the list updates every 5 minutes.")));
+    box.replaceChildren(shut, el("div", {class: "head"}, el("h2", {}, "None free right now"), el("p", {class: "muted"}, "This GPU type was just taken. Choose another one, or wait: the list updates every 10 seconds.")));
     return;
   }
   const spec = t.spec, uses = t.size ? USES.find(([least]) => t.size >= least)[1] : "";
@@ -299,7 +294,7 @@ function render() {
 
   const largest = Math.max(1, ...types.map(t => t.free));
   $("cards").replaceChildren(...shown.map(t => card(t, largest)));
-  if (!shown.length) $("cards").replaceChildren(el("p", {class: "empty"}, types.length ? "No free GPU matches both choices right now. Try a smaller number." : "Nothing is free without a taint or reservation. The list updates every 5 minutes."));
+  if (!shown.length) $("cards").replaceChildren(el("p", {class: "empty"}, types.length ? "No free GPU matches both choices right now. Try a smaller number." : "Nothing is free without a taint or reservation. The list updates every 10 seconds."));
   if (picked) detail(types); else $("detail").replaceChildren();
   if (focused) [...document.querySelectorAll("[data-focus]")].find(b => b.dataset.focus === focused)?.focus({preventScroll: true});
 
@@ -311,6 +306,7 @@ function render() {
 // Updates start on the 5-minute marks (1:00, 1:05, ...) and reach this page within about a minute.
 const EVERY = 5 * 60 * 1000;
 function nextUpdate(now = Date.now()) {
+  if (data.live) return "updates every 10 seconds";
   const due = (Math.floor(new Date(data.checked_at) / EVERY) + 1) * EVERY, left = Math.ceil((due - now) / 1000);
   if (left <= -180) return "next update is late";
   if (left <= 0) return "updating now…";
@@ -322,18 +318,28 @@ function age() {
   if (!data) return;
   const seconds = Math.max(0, Math.round((Date.now() - new Date(data.checked_at)) / 1000)), minutes = Math.floor(seconds / 60);
   const ago = seconds < 60 ? `${seconds} s ago` : minutes < 60 ? `${minutes} min ago` : `${plural(Math.floor(minutes / 60), "hour")} ago`;
-  const clock = new Date(data.checked_at).toLocaleTimeString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
+  const clock = new Date(data.checked_at).toLocaleTimeString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit", ...(data.live ? {second: "2-digit"} : {})});
   $("checked").textContent = `Checked ${clock} ET (${ago}) · ${nextUpdate()}`;
   $("checked").className = "muted" + (minutes < 8 ? " on" : "");
   $("notice").hidden = minutes < 15;
   if (minutes >= 15) $("notice").textContent = `This list is ${ago.replace(" ago", "")} old because the updates have stopped. Check NRP's own page before you rely on it.`;
 }
 
+// The live list comes from a small Cloudflare relay that reads NRP's public node list (NRP's own site can't be
+// read from other websites) and caches it for 10 seconds, so the page and NRP stay well inside free limits.
+// If the relay is down, the page falls back to the copy this site publishes every 5 minutes.
+const LIVE = "https://nrp-gpus-live.sriram882004.workers.dev/gpus";
+async function getList(url, opts) {
+  const response = await fetch(url, opts);
+  if (!response.ok) throw new Error(response.status);
+  const doc = await response.json();
+  if (!doc.nodes) throw new Error("no list");
+  return doc;
+}
 async function load() {
   try {
-    const response = await fetch("/data.json", {cache: "no-cache"});
-    if (!response.ok) throw new Error(response.status);
-    const latest = await response.json();
+    let latest;
+    try { latest = await getList(LIVE); } catch (e) { latest = await getList("/data.json", {cache: "no-cache"}); }
     if (data?.checked_at !== latest.checked_at) { data = latest; render(); }
   } catch (error) {
     if (!data) { $("notice").hidden = false; $("notice").textContent = "The GPU list did not load. This page will try again in a few seconds."; }
@@ -342,22 +348,11 @@ async function load() {
 $("shade").addEventListener("click", close);
 document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 narrow.addEventListener("change", () => { document.body.classList.remove("open"); render(); });
-// Auto-refresh: look for a newer list every chosen interval (default 30 s; new data arrives every 5 minutes).
-// The list updates in place; the choice is remembered in this browser.
-let every = 30, timer = null, lastLook = null;
-try { const v = localStorage.getItem("gpuRefresh"); if (v !== null) every = +v; } catch (e) {}
-$("arSel").value = String(every); if ($("arSel").value !== String(every)) { every = 30; $("arSel").value = "30"; }
-function arNote() {
-  if (!every) { $("arNote").textContent = "· off: reload the page to see a newer list"; return; }
-  $("arNote").textContent = lastLook ? `· last looked ${Math.max(0, Math.round((Date.now() - lastLook) / 1000))} s ago` : "";
-}
-async function look() { if (document.hidden || !every) return; await load(); lastLook = Date.now(); arNote(); }
-function startRefresh() { clearInterval(timer); timer = every ? setInterval(look, every * 1000) : null; arNote(); }
-$("arSel").addEventListener("change", () => { every = +$("arSel").value; try { localStorage.setItem("gpuRefresh", String(every)); } catch (e) {} startRefresh(); look(); });
-load().then(() => { lastLook = Date.now(); arNote(); });
-startRefresh();
-setInterval(() => { age(); arNote(); }, 1000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && every) look(); });
+// A fresh list every 10 seconds while the page is on screen (paused in hidden tabs, so nothing runs unseen)
+load();
+setInterval(() => { if (!document.hidden) load(); }, 10000);
+setInterval(age, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 </script>
 </body>
 </html>

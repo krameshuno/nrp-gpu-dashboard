@@ -22,6 +22,10 @@ Some GPUs must be requested by their own resource name, for example `nvidia.com/
 
 ## How it updates
 
+The page shows a live list that refreshes every 10 seconds while it is on screen (it pauses in hidden tabs). The list comes from a small Cloudflare Worker, `nrp-gpus-live` (source in [`gpu_worker/` of krameshuno/bsu-enrollment-dashboard](https://github.com/krameshuno/bsu-enrollment-dashboard/tree/main/gpu_worker), deployed by that repository's `chat_worker.yml`, which holds the Cloudflare secrets). NRP's node list can't be read from other websites, so the Worker reads it and applies the same rules as `nrp.py`; keep the two in step. It caches each answer for 10 seconds at Cloudflare, so NRP is asked at most about once every 10 seconds per location however many people are looking, and it stores nothing in KV. Each page refresh is one Worker request; the free plan allows 100,000 a day for the whole account, about 11 pages left open all day.
+
+The 5-minute copy below still runs. The page falls back to it if the Worker is down, and the health monitor checks it.
+
 1. cron-job.org starts the workflow [`nrp_gpus.yml` in krameshuno.github.io](https://github.com/krameshuno/krameshuno.github.io/blob/master/.github/workflows/nrp_gpus.yml) every 5 minutes. GitHub's own schedule is a backup.
 2. The workflow checks out this repository and runs `update.py`, which reads the node list and publishes the page and `data.json` to Firebase Hosting.
 3. An open page looks for new data every 20 seconds and shows how old the list is and when the next update is due.
