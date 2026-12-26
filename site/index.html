@@ -92,6 +92,8 @@
     .close { display: block; position: absolute; top: 10px; right: 12px; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; }
     .head h2 { padding-right: 84px; }
   }
+.arow { margin: 4px 0 0; font-size: 0.85rem; }
+.arow select { background: inherit; color: inherit; border: 1px solid #8d8d8d; border-radius: 6px; padding: 2px 6px; font-size: 0.85rem; }
 </style>
 </head>
 <body>
@@ -99,7 +101,10 @@
   <a href="https://sriramdashboards.web.app/">← My Dashboards</a>
   <header>
     <div><h1 id="headline">NRP GPUs available now</h1><p class="muted" id="totals">Loading the latest list…</p></div>
-    <p class="muted" id="checked"></p>
+    <div><p class="muted" id="checked"></p>
+    <p class="muted arow"><label>Auto-refresh <select id="arSel" title="How often this page looks for a newer GPU list">
+      <option value="0">Off</option><option value="15">every 15 s</option><option value="30">every 30 s</option>
+      <option value="60">every 1 min</option><option value="300">every 5 min</option></select></label> <span id="arNote"></span></p></div>
   </header>
   <p class="notice" id="notice" hidden></p>
   <div class="filters" id="filters"></div>
@@ -337,10 +342,22 @@ async function load() {
 $("shade").addEventListener("click", close);
 document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 narrow.addEventListener("change", () => { document.body.classList.remove("open"); render(); });
-load();
-setInterval(() => { if (!document.hidden) load(); }, 20000);   // new data arrives every 5 minutes; this shows it promptly
-setInterval(age, 1000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+// Auto-refresh: look for a newer list every chosen interval (default 30 s; new data arrives every 5 minutes).
+// The list updates in place; the choice is remembered in this browser.
+let every = 30, timer = null, lastLook = null;
+try { const v = localStorage.getItem("gpuRefresh"); if (v !== null) every = +v; } catch (e) {}
+$("arSel").value = String(every); if ($("arSel").value !== String(every)) { every = 30; $("arSel").value = "30"; }
+function arNote() {
+  if (!every) { $("arNote").textContent = "· off: reload the page to see a newer list"; return; }
+  $("arNote").textContent = lastLook ? `· last looked ${Math.max(0, Math.round((Date.now() - lastLook) / 1000))} s ago` : "";
+}
+async function look() { if (document.hidden || !every) return; await load(); lastLook = Date.now(); arNote(); }
+function startRefresh() { clearInterval(timer); timer = every ? setInterval(look, every * 1000) : null; arNote(); }
+$("arSel").addEventListener("change", () => { every = +$("arSel").value; try { localStorage.setItem("gpuRefresh", String(every)); } catch (e) {} startRefresh(); look(); });
+load().then(() => { lastLook = Date.now(); arNote(); });
+startRefresh();
+setInterval(() => { age(); arNote(); }, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && every) look(); });
 </script>
 </body>
 </html>
