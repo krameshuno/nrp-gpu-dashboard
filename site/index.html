@@ -18,7 +18,11 @@
   h1 { font-size: 1.9rem; line-height: 1.2; margin: 2px 0 0; }
   header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 4px 32px; margin-bottom: 12px; }
   header p { margin: 2px 0 0; }
-  #checked { font-size: .92rem; }
+  #checked { font-size: .92rem; margin: 0; }
+  .checks { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .refresh { font-size: .86rem; }
+  .refresh select { font: inherit; color: inherit; background: transparent; border: 1px solid #525252; border-radius: 6px; padding: 1px 4px; }
+  .refresh select option { color: #161616; }
   #checked::before { content: "●"; margin-right: 6px; color: #6f6f6f; }
   #checked.on::before { color: #24a148; }
   .notice { border: 1px solid #ffb000; border-radius: 8px; padding: 8px 14px; margin: 0 0 12px; }
@@ -99,7 +103,10 @@
   <a href="https://sriramdashboards.web.app/">← My Dashboards</a>
   <header>
     <div><h1 id="headline">NRP GPUs available now</h1><p class="muted" id="totals">Loading the latest list…</p></div>
-    <p class="muted" id="checked"></p>
+    <div class="checks"><p class="muted" id="checked"></p>
+      <label class="muted refresh">Auto-refresh <select id="every" aria-label="How often the list refreshes">
+        <option value="10">every 10 s</option><option value="30">every 30 s</option><option value="60">every 1 min</option><option value="0">Off</option>
+      </select></label></div>
   </header>
   <p class="notice" id="notice" hidden></p>
   <div class="filters" id="filters"></div>
@@ -305,7 +312,8 @@ function render() {
 
 // Updates start on the 5-minute marks (1:00, 1:05, ...) and reach this page within about a minute.
 function nextUpdate() {
-  return data.live ? "updates every 10 seconds" : "live list unavailable, showing the daily backup copy";
+  if (!data.live) return "live list unavailable, showing the daily backup copy";
+  return every ? "live list" : "live list, auto-refresh is off";
 }
 
 function age() {
@@ -342,11 +350,25 @@ async function load() {
 $("shade").addEventListener("click", close);
 document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 narrow.addEventListener("change", () => { document.body.classList.remove("open"); render(); });
-// A fresh list every 10 seconds while the page is on screen (paused in hidden tabs, so nothing runs unseen)
+// A fresh list every 10 seconds while the page is on screen, unless changed in the Auto-refresh box (kept in
+// this browser). Hidden tabs pause, so nothing runs unseen, and catch up when shown again. One timer only.
+let every = 10, timer = null;
+try { const saved = localStorage.getItem("gpuRefresh"); if (saved !== null && $("every").querySelector(`option[value="${saved}"]`)) every = +saved; } catch (e) {}
+$("every").value = String(every);
+function schedule() {
+  clearInterval(timer);
+  timer = every ? setInterval(() => { if (!document.hidden) load(); }, every * 1000) : null;
+}
+$("every").addEventListener("change", () => {
+  every = +$("every").value;
+  try { localStorage.setItem("gpuRefresh", String(every)); } catch (e) {}
+  schedule(); age();
+  if (every) load();
+});
 load();
-setInterval(() => { if (!document.hidden) load(); }, 10000);
+schedule();
 setInterval(age, 1000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && every) load(); });
 </script>
 <!-- Ask AI: a copy of the shared chat widget (chat_widget.js and .css from krameshuno/econ-dashboard) -->
 <style>
